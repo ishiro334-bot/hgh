@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Philippine Time & Calendar</title>
+
+<style>
+/* ===== NO CHANGES TO YOUR CSS ===== */
+body{
+    margin:0;
+    height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    font-family:"Segoe UI",Arial,sans-serif;
+    color:#fff;
+}
+.wrapper{width:360px}
+
+.box{
+    background:rgba(255,255,255,.15);
+    border-radius:16px;
+    padding:18px;
+    backdrop-filter:blur(8px);
+    box-shadow:0 10px 25px rgba(0,0,0,.3);
+    margin-bottom:15px;
+}
+
+.time-label{
+    font-size:12px;
+    letter-spacing:2px;
+    opacity:.8;
+    text-align:center;
+    margin-bottom:8px;
+    font-weight:900;
+}
+#phTime{text-align:center;font-size:15px;font-weight:420;}
+
+.year-btn{
+    width:100%;
+    padding:8px;
+    border-radius:10px;
+    border:none;
+    background:rgba(255,255,255,.25);
+    color:#fff;
+    cursor:pointer;
+    margin-bottom:12px;
+    font-weight:600;
+}
+
+.calendar-header,
+.year-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-weight:600;
+    margin-bottom:10px;
+}
+.arrow{cursor:pointer;font-size:22px;user-select:none}
+
+.calendar-grid{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:6px;
+    font-size:12px;
+    text-align:center;
+}
+.day-name{opacity:.7;font-weight:600}
+.day{
+    padding:7px 0;
+    border-radius:8px;
+}
+.today{
+    background:#00c6ff;
+    color:#000;
+    font-weight:bold;
+}
+
+.year-view{display:none}
+.year-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    font-size:10px;
+}
+
+.month-box{
+    background:rgba(255,255,255,.12);
+    border-radius:10px;
+    padding:8px;
+    cursor:pointer;
+}
+.month-title{text-align:center;font-weight:600}
+.week-row{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    font-size:9px;
+    opacity:.6;
+    margin:4px 0;
+    text-align:center;
+}
+.month-grid{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:2px;
+    text-align:center;
+}
+.today-mini{
+    background:#00c6ff;
+    color:#000;
+    font-weight:bold;
+    border-radius:50%;
+    aspect-ratio:1/1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+</style>
+</head>
+
+<body>
+<div class="wrapper">
+
+<div class="box">
+    <div class="time-label">PHILIPPINE STANDARD TIME</div>
+    <div id="phTime"></div>
+</div>
+
+<!-- BUTTON TEXT WILL AUTO-UPDATE -->
+<button class="year-btn" id="yearBtn" onclick="toggleYear()">Calendar</button>
+
+<div class="box year-view" id="yearView">
+    <div class="year-header">
+        <span class="arrow" onclick="changeYear(-1)">&#10094;</span>
+        <span id="yearLabel"></span>
+        <span class="arrow" onclick="changeYear(1)">&#10095;</span>
+    </div>
+    <div class="year-grid" id="yearGrid"></div>
+</div>
+
+<div class="box" id="monthBox">
+    <div class="calendar-header">
+        <span class="arrow" onclick="changeMonth(-1)">&#10094;</span>
+        <span id="monthYear"></span>
+        <span class="arrow" onclick="changeMonth(1)">&#10095;</span>
+    </div>
+    <div class="calendar-grid" id="calendar"></div>
+</div>
+
+</div>
+
+<script>
+/* ===== YOUR ORIGINAL JS (UNCHANGED) ===== */
+const months=["January","February","March","April","May","June",
+"July","August","September","October","November","December"];
+const days=["S","M","T","W","T","F","S"];
+
+let viewMonth,viewYear,yearViewYear;
+let lastDate=null;
+
+const formatter=new Intl.DateTimeFormat("en-US",{
+    timeZone:"Asia/Manila",
+    weekday:"long",year:"numeric",month:"long",day:"2-digit",
+    hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true
+});
+
+function getPHDate(){
+    return new Date(new Intl.DateTimeFormat("en-US",{
+        timeZone:"Asia/Manila",year:"numeric",month:"numeric",day:"numeric"
+    }).format(new Date()));
+}
+
+function updateTime(){
+    phTime.textContent=formatter.format(new Date()).replace(" at "," | ");
+}
+
+function renderMonth(){
+    calendar.innerHTML="";
+    monthYear.textContent=`${months[viewMonth]} ${viewYear}`;
+    days.forEach(d=>{
+        let e=document.createElement("div");
+        e.className="day-name";
+        e.textContent=d;
+        calendar.appendChild(e);
+    });
+
+    const today=getPHDate();
+    const first=new Date(viewYear,viewMonth,1).getDay();
+    const total=new Date(viewYear,viewMonth+1,0).getDate();
+
+    for(let i=0;i<first;i++){
+        calendar.appendChild(document.createElement("div"));
+    }
+
+    for(let d=1;d<=total;d++){
+        let el=document.createElement("div");
+        el.className="day";
+        if(d===today.getDate() &&
+           viewMonth===today.getMonth() &&
+           viewYear===today.getFullYear())
+           el.classList.add("today");
+        el.textContent=d;
+        calendar.appendChild(el);
+    }
+}
+
+function changeMonth(step){
+    viewMonth+=step;
+    if(viewMonth<0){viewMonth=11;viewYear--;}
+    if(viewMonth>11){viewMonth=0;viewYear++;}
+    renderMonth();
+}
+
+/* ===== MODIFIED TO UPDATE BUTTON TEXT ===== */
+function toggleYear(){
+    const yearView=document.getElementById("yearView");
+    const monthBox=document.getElementById("monthBox");
+    const btn=document.getElementById("yearBtn");
+
+    const open=yearView.style.display==="block";
+
+    yearView.style.display=open?"none":"block";
+    monthBox.style.display=open?"block":"none";
+
+    btn.textContent=open
+        ? `${getPHDate().getFullYear()} Calendar`
+        : "Go Back";
+}
+
+function changeYear(step){
+    if(yearViewYear+step<1900||yearViewYear+step>2150)return;
+    yearViewYear+=step;
+    buildYear();
+}
+
+function buildYear(){
+    yearLabel.textContent=yearViewYear;
+    yearGrid.innerHTML="";
+    const today=getPHDate();
+
+    for(let m=0;m<12;m++){
+        let box=document.createElement("div");
+        box.className="month-box";
+        box.onclick=()=>{
+            viewMonth=m;
+            viewYear=yearViewYear;
+            toggleYear();
+            renderMonth();
+        };
+
+        box.innerHTML=`<div class="month-title">${months[m]}</div>`;
+        let week=document.createElement("div");
+        week.className="week-row";
+        days.forEach(d=>week.innerHTML+=`<div>${d}</div>`);
+        box.appendChild(week);
+
+        let grid=document.createElement("div");
+        grid.className="month-grid";
+
+        let first=new Date(yearViewYear,m,1).getDay();
+        let daysIn=new Date(yearViewYear,m+1,0).getDate();
+
+        for(let i=0;i<first;i++)grid.appendChild(document.createElement("div"));
+
+        for(let d=1;d<=daysIn;d++){
+            let el=document.createElement("div");
+            el.textContent=d;
+            if(d===today.getDate()&&m===today.getMonth()&&yearViewYear===today.getFullYear())
+                el.className="today-mini";
+            grid.appendChild(el);
+        }
+        box.appendChild(grid);
+        yearGrid.appendChild(box);
+    }
+}
+
+/* ===== HIGH-PRECISION CLOCK (NO DRIFT) ===== */
+function preciseClock(){
+    updateTime();
+    const now=getPHDate();
+
+    if(now.getDate()!==lastDate){
+        viewMonth=now.getMonth();
+        viewYear=now.getFullYear();
+        yearViewYear=viewYear;
+        renderMonth();
+        buildYear();
+        lastDate=now.getDate();
+    }
+
+    const delay=1000-(Date.now()%1000);
+    setTimeout(preciseClock,delay);
+}
+
+/* ===== INIT ===== */
+const init=getPHDate();
+viewMonth=init.getMonth();
+viewYear=init.getFullYear();
+yearViewYear=viewYear;
+
+document.getElementById("yearBtn").textContent=
+    `${viewYear} Calendar`;
+
+renderMonth();
+buildYear();
+preciseClock();
+</script>
+</body>
+</html>
